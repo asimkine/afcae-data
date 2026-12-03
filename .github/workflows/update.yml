@@ -1,0 +1,41 @@
+name: Mise à jour liste AFCAE
+
+on:
+  schedule:
+    # L'AFCAE régénère son fichier vers 00h30 (Paris) ; on passe à ~4h15 Paris
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install xlrd==2.0.2
+
+      - run: python update.py --out afcae.json
+
+      - name: Commit si les données ont changé
+        run: |
+          if git diff --quiet -- afcae.json && git ls-files --error-unmatch afcae.json >/dev/null 2>&1; then
+            echo "Aucun changement"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add afcae.json
+          git commit -m "Liste AFCAE du $(date -u +%Y-%m-%d)"
+          git push
