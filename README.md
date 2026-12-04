@@ -38,3 +38,21 @@ En local :
 pip install xlrd==2.0.2
 python update.py --out afcae.json
 ```
+
+## Base des visas CNC
+
+`cnc_visas.json` : liste open data des visas d'exploitation délivrés depuis 1945, publiée par le CNC sur
+data.gouv.fr (jeu de données `6311c164ebfb165ddc828ded`, mis à jour une fois par an).
+
+```json
+{"edition":"Liste des visas d'exploitations cinématographiques délivrés de 1945 à 2025",
+ "films":[["155387","Close","Lukas Dhont","2022","L","Tout public"], …]}
+```
+
+Colonnes : visa, titre, réalisation, année du visa, format (`L` long, `C` court, vide si non renseigné),
+décision de classification. Les films sans n° de visa sont écartés.
+
+Le workflow `.github/workflows/update-cnc.yml` vérifie le 1er de chaque mois si une nouvelle édition est
+parue et ne commite que si les données ont changé.
+
+Source des données : CNC — data.gouv.fr (Licence Ouverte).

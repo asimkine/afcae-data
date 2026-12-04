@@ -1,0 +1,40 @@
+name: Mise à jour base visas CNC
+
+on:
+  schedule:
+    # Le CNC publie une nouvelle édition une fois par an : vérification le 1er de chaque mois
+    - cron: "41 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: python update_cnc.py --out cnc_visas.json
+
+      - name: Commit si les données ont changé
+        run: |
+          if git diff --quiet -- cnc_visas.json && git ls-files --error-unmatch cnc_visas.json >/dev/null 2>&1; then
+            echo "Aucun changement"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add cnc_visas.json
+          git commit -m "Base visas CNC : $(python -c "import json; print(json.load(open('cnc_visas.json'))['edition'])")"
+          git pull --rebase
+          git push
